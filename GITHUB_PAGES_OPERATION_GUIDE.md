@@ -23,18 +23,45 @@ git config --global user.email "你的 GitHub 邮箱"
 
 ### 2. 配置 GitHub SSH 密钥
 
-本机使用 SSH 密钥访问 GitHub。若尚未添加公钥，可复制现有公钥：
+本机使用 SSH 密钥访问 GitHub。先检查是否已有 Ed25519 密钥：
 
 ```bash
-pbcopy < ~/.ssh/id_ed25519_remote_20260608.pub
+ls -l ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub
 ```
 
-然后在 GitHub 中打开：`Settings` → `SSH and GPG keys` → `New SSH key`，选择 `Authentication Key`，粘贴并保存。
+如果两个文件都存在，可跳到「添加公钥到 GitHub」。如果不存在，生成一对新的 Ed25519 密钥：
+
+```bash
+ssh-keygen -t ed25519 -C "你的 GitHub 邮箱" -f ~/.ssh/id_ed25519
+```
+
+命令提示输入 passphrase 时：
+
+- 建议设置一个本机保护密码；日常使用时可通过 macOS 钥匙串记住它。
+- 若不需要，可直接按两次回车留空。
+
+生成完成后，将公钥复制到剪贴板：
+
+```bash
+pbcopy < ~/.ssh/id_ed25519.pub
+```
+
+然后在 GitHub 中打开：`Settings` → `SSH and GPG keys` → `New SSH key`，选择 `Authentication Key`，粘贴公钥并保存。
+
+如果需要明确指定该密钥，可在 `~/.ssh/config` 中添加：
+
+```sshconfig
+Host github.com
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/id_ed25519
+  IdentitiesOnly yes
+```
 
 验证连接：
 
 ```bash
-ssh -T -i ~/.ssh/id_ed25519_remote_20260608 git@github.com
+ssh -T git@github.com
 ```
 
 看到 `Hi flyindancedzeric!` 即表示认证成功。
@@ -124,10 +151,22 @@ git push origin main
 
 ### `Permission denied (publickey)`
 
-说明 GitHub 未接受当前电脑的 SSH 公钥。重新执行公钥复制命令，并确认添加到正确的 GitHub 账户：
+说明 GitHub 未接受当前电脑的 SSH 公钥。先确认密钥是否存在：
 
 ```bash
-pbcopy < ~/.ssh/id_ed25519_remote_20260608.pub
+ls -l ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub
+```
+
+如果不存在，按「配置 GitHub SSH 密钥」中的命令生成。然后重新复制公钥，并确认添加到了当前使用的 GitHub 账户：
+
+```bash
+pbcopy < ~/.ssh/id_ed25519.pub
+```
+
+如果密钥存在但仍然失败，执行以下命令查看 SSH 实际尝试的密钥：
+
+```bash
+ssh -vT git@github.com
 ```
 
 ### GitHub Pages 返回 404
